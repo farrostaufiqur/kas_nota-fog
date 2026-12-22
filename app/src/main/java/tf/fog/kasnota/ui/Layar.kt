@@ -1,5 +1,13 @@
 package tf.fog.kasnota.ui
 
+import androidx.compose.ui.platform.LocalContext
+import androidx.annotation.PluralsRes
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.FloatingActionButtonDefaults
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.foundation.layout.Box
 import tf.fog.kasnota.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -156,3 +164,42 @@ fun KolomTanggal(label: String, nilai: String, onPilih: () -> Unit, onHapus: () 
         }
     }
 }
+
+/** Muncul saat keluar dari formulir yang sudah diisi tetapi belum disimpan. */
+@Composable
+fun DialogBelumDisimpan(onTutup: () -> Unit, onSimpan: () -> Unit, onBuang: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onTutup,
+        title = { Text(stringResource(R.string.unsaved_title)) },
+        text = { Text(stringResource(R.string.unsaved_text)) },
+        confirmButton = { TextButton(onClick = { onTutup(); onSimpan() }) { Text(stringResource(R.string.action_save)) } },
+        dismissButton = {
+            TextButton(onClick = { onTutup(); onBuang() }) {
+                Text(stringResource(R.string.action_discard), color = MaterialTheme.colorScheme.error)
+            }
+        },
+    )
+}
+
+/** Bilah di bawah daftar: nomor halaman dan tombol tambah. Bagian dari susunan, bukan melayang, supaya nominal di kartu tidak tertutup. */
+@Composable
+fun BilahDaftar(page: Int, pages: Int, onPageChange: (Int) -> Unit, labelTambah: String, onTambah: (() -> Unit)?) {
+    if (pages <= 1 && onTambah == null) return
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            if (pages > 1) FloatingPagination(page = page, pages = pages, onPageChange = onPageChange)
+        }
+        if (onTambah != null) {
+            FloatingActionButton(onClick = onTambah, elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp)) {
+                Icon(Icons.Filled.Add, contentDescription = labelTambah)
+            }
+        }
+    }
+}
+
+/** Teks berjumlah: "1 transaction", "2 transactions". */
+@Composable
+fun teksJumlah(@PluralsRes id: Int, n: Int): String = LocalContext.current.resources.getQuantityString(id, n, n)

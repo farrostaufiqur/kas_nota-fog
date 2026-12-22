@@ -83,8 +83,8 @@
     <string name="date_to">To</string>
     <string name="search_transactions">Search transactions</string>
     <string name="search_transactions_hint">Type, activity, description or amount</string>
-    <string name="count_transactions">%d transactions</string>
-    <string name="count_transactions_short">%d transactions</string>
+    <plurals name="count_transactions"><item quantity="one">%d transaction</item><item quantity="other">%d transactions</item></plurals>
+    <plurals name="count_transactions_short"><item quantity="one">%d transaction</item><item quantity="other">%d transactions</item></plurals>
 
     <!-- pagination -->
     <string name="page_first">First page</string>
@@ -120,7 +120,7 @@
     <!-- groups -->
     <string name="search_groups">Search groups</string>
     <string name="activity_name">Activity name</string>
-    <string name="count_groups">%d groups</string>
+    <plurals name="count_groups"><item quantity="one">%d group</item><item quantity="other">%d groups</item></plurals>
     <string name="empty_groups">No groups yet.</string>
     <string name="add_group">Add group</string>
     <string name="title_add_group">Add Group</string>
@@ -131,7 +131,7 @@
     <string name="group_default_title">Group</string>
     <string name="search_members">Search members</string>
     <string name="search_members_hint">Type, description or amount</string>
-    <string name="count_members">%d members</string>
+    <plurals name="count_members"><item quantity="one">%d member</item><item quantity="other">%d members</item></plurals>
     <string name="empty_members">No members yet.</string>
     <string name="no_matching_members">No matching members.</string>
     <string name="add_member">Add member</string>
@@ -142,5 +142,8 @@
     <string name="delete_group_warning">All members and their receipts will be deleted. This cannot be undone.</string>
     <string name="delete_member_q">Delete this member?</string>
     <string name="receipts_max">Receipts (max %d photos)</string>
-    <string name="group_members_count">%d transactions</string>
+    <plurals name="group_members_count"><item quantity="one">%d transaction</item><item quantity="other">%d transactions</item></plurals>
+    <string name="unsaved_title">Not saved yet</string>
+    <string name="unsaved_text">What you entered in this form will be lost if you leave now.</string>
+    <string name="action_discard">Leave without saving</string>
 </resources>

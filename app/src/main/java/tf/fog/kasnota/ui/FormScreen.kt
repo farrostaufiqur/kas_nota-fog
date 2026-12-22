@@ -1,5 +1,6 @@
 package tf.fog.kasnota.ui
 
+import androidx.activity.compose.BackHandler
 import android.graphics.Bitmap
 import java.io.File
 import java.io.InputStream
@@ -122,6 +123,11 @@ fun FormScreen(nav: NavController, db: AppDatabase, bukuId: Int, localId: Long) 
 
     LaunchedEffect(bukuId) { buku = db.bukuDao().getById(bukuId) }
 
+    // Isi formulir saat dibuka, pembanding untuk menanyakan "belum disimpan" sebelum keluar.
+    var awal by remember { mutableStateOf<List<String>?>(null) }
+    var confirmKeluar by remember { mutableStateOf(false) }
+    fun isian() = listOf(tanggal, tipe, kegiatan, jenis, deskripsi, jumlahRaw)
+
     LaunchedEffect(localId) {
         if (localId != 0L) {
             val t = db.transaksiDao().findByLocalId(localId)
@@ -136,6 +142,7 @@ fun FormScreen(nav: NavController, db: AppDatabase, bukuId: Int, localId: Long) 
                 daftarBukti = db.buktiDao().listForTransaksi(t.localId)
             }
         }
+        awal = isian()
         loaded = true
     }
 
@@ -196,6 +203,31 @@ fun FormScreen(nav: NavController, db: AppDatabase, bukuId: Int, localId: Long) 
         return null
     }
 
+    fun simpan() {
+        val err = validate()
+        if (err != null) {
+            error = err
+            return
+        }
+        error = null
+        saving = true
+        scope.launch {
+            val t = saveTransaksiLocal(
+                db, bukuId, existing, tanggal, kegiatan, jenis, deskripsi, tipe,
+                jumlahRaw.toInt(),
+            )
+            if (existing == null) {
+                for (uri in pendingBukti) saveBuktiLocal(db, context, bukuId, t.localId, uri)
+            }
+            saving = false
+            nav.popBackStack()
+        }
+    }
+
+    val berubah = !readOnly && !saving && ((awal != null && awal != isian()) || pendingBukti.isNotEmpty())
+    fun keluar() { if (berubah) confirmKeluar = true else nav.popBackStack() }
+    BackHandler(enabled = berubah) { confirmKeluar = true }
+
     val pageTint = if (tipe == "masuk") MasukColor.copy(alpha = 0.08f) else KeluarColor.copy(alpha = 0.08f)
 
     Scaffold(
@@ -213,7 +245,7 @@ fun FormScreen(nav: NavController, db: AppDatabase, bukuId: Int, localId: Long) 
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = { nav.popBackStack() }) {
+                    IconButton(onClick = { keluar() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
@@ -335,29 +367,14 @@ fun FormScreen(nav: NavController, db: AppDatabase, bukuId: Int, localId: Long) 
                         text = stringResource(R.string.action_save),
                         loading = saving,
                         modifier = Modifier.weight(1f),
-                        onClick = {
-                            val err = validate()
-                            if (err != null) {
-                                error = err
-                                return@LoadingButton
-                            }
-                            error = null
-                            saving = true
-                            scope.launch {
-                                val t = saveTransaksiLocal(
-                                    db, bukuId, existing, tanggal, kegiatan, jenis, deskripsi, tipe,
-                                    jumlahRaw.toInt(),
-                                )
-                                if (existing == null) {
-                                    for (uri in pendingBukti) saveBuktiLocal(db, context, bukuId, t.localId, uri)
-                                }
-                                saving = false
-                                nav.popBackStack()
-                            }
-                        },
+                        onClick = { simpan() },
                     )
                 }
             }
+        }
+
+        if (confirmKeluar) {
+            DialogBelumDisimpan(onTutup = { confirmKeluar = false }, onSimpan = { simpan() }, onBuang = { nav.popBackStack() })
         }
 
         if (confirmDelete) {

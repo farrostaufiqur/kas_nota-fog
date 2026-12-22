@@ -1,7 +1,16 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("com.google.devtools.ksp")
+}
+
+// Kredensial rilis dibaca dari keystore.properties di root proyek (di-gitignore). Tanpa berkas itu
+// build rilis tetap jalan, tetapi TIDAK ditandatangani.
+val keystorePropsFile = rootProject.file("keystore.properties")
+val keystoreProps = Properties().apply {
+    if (keystorePropsFile.exists()) keystorePropsFile.inputStream().use { load(it) }
 }
 
 android {
@@ -17,11 +26,13 @@ android {
     }
 
     signingConfigs {
-        create("release") {
-            storeFile = file("../kasnota-release.keystore")
-            storePassword = "KasNotaAlBayan2026"
-            keyAlias = "kasnota"
-            keyPassword = "KasNotaAlBayan2026"
+        if (keystorePropsFile.exists()) {
+            create("release") {
+                storeFile = rootProject.file(keystoreProps.getProperty("storeFile"))
+                storePassword = keystoreProps.getProperty("storePassword")
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                keyPassword = keystoreProps.getProperty("keyPassword")
+            }
         }
     }
 
@@ -30,7 +41,7 @@ android {
             applicationIdSuffix = ".debug"
         }
         release {
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -50,6 +61,11 @@ android {
     }
     composeOptions {
         kotlinCompilerExtensionVersion = "1.5.14"
+    }
+    testOptions {
+        unitTests {
+            isReturnDefaultValues = true
+        }
     }
     packaging {
         resources {
@@ -80,4 +96,7 @@ dependencies {
     ksp("androidx.room:room-compiler:2.6.1")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
+
+    // Uji unit TransaksiRepo (JVM, DAO tiruan)
+    testImplementation("junit:junit:4.13.2")
 }

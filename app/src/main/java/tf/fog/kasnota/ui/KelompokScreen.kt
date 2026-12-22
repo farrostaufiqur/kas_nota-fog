@@ -1,5 +1,6 @@
 package tf.fog.kasnota.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -27,7 +28,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
@@ -37,7 +37,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -157,7 +156,7 @@ fun KelompokListBody(nav: NavController, db: AppDatabase, bukuId: Int, buku: Buk
             )
 
             Text(
-stringResource(R.string.count_groups, result.total),
+teksJumlah(R.plurals.count_groups, result.total),
                 style = MaterialTheme.typography.bodySmall,
                 color = Color(0xFF6B7280),
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
@@ -168,12 +167,12 @@ stringResource(R.string.count_groups, result.total),
                     stringResource(R.string.empty_groups),
                     style = MaterialTheme.typography.bodyMedium,
                     color = Color(0xFF6B7280),
-                    modifier = Modifier.fillMaxWidth().padding(24.dp),
+                    modifier = Modifier.weight(1f).fillMaxWidth().padding(24.dp),
                 )
             } else {
                 LazyColumn(
                     modifier = Modifier.weight(1f).fillMaxWidth(),
-                    contentPadding = PaddingValues(bottom = if (result.pages > 1 || isEditor) 88.dp else 12.dp),
+                    contentPadding = PaddingValues(bottom = 8.dp),
                 ) {
                     items(result.items, key = { it.kelompok.localId }) { s ->
                         Card(
@@ -197,7 +196,7 @@ stringResource(R.string.count_groups, result.total),
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                     Text(
-stringResource(R.string.group_members_count, s.count),
+teksJumlah(R.plurals.group_members_count, s.count),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = Color(0xFF6B7280),
                                     )
@@ -217,24 +216,10 @@ stringResource(R.string.group_members_count, s.count),
                     }
                 }
             }
-        }
-
-        if (result.pages > 1) {
-            FloatingPagination(
-                page = result.page,
-                pages = result.pages,
-                onPageChange = { page = it },
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp),
+            BilahDaftar(
+                page = result.page, pages = result.pages, onPageChange = { page = it },
+                labelTambah = stringResource(R.string.add_group), onTambah = if (isEditor) { { nav.navigate("kelompok_baru/$bukuId") } } else null,
             )
-        }
-
-        if (isEditor) {
-            FloatingActionButton(
-                onClick = { nav.navigate("kelompok_baru/$bukuId") },
-                modifier = Modifier.padding(16.dp).align(Alignment.BottomEnd),
-            ) {
-                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.add_group))
-            }
         }
     }
 }
@@ -264,6 +249,29 @@ fun KelompokBuatScreen(nav: NavController, db: AppDatabase, bukuId: Int) {
         ).apply { datePicker.maxDate = System.currentTimeMillis() }.show()
     }
 
+    fun simpan() {
+        if (kegiatan.isBlank()) {
+            error = ctx.getString(R.string.err_activity_required)
+            return
+        }
+        error = null
+        saving = true
+        scope.launch {
+            val k = saveKelompokLocal(db, bukuId, tanggal, kegiatan)
+            saving = false
+            nav.navigate("kelompok/$bukuId/${k.localId}") {
+                popUpTo("kelompok_baru/$bukuId") { inclusive = true }
+            }
+        }
+    }
+
+    var confirmKeluar by remember { mutableStateOf(false) }
+    val berubah = !saving && (kegiatan.isNotBlank() || tanggal != todayStr)
+    BackHandler(enabled = berubah) { confirmKeluar = true }
+    if (confirmKeluar) {
+        DialogBelumDisimpan(onTutup = { confirmKeluar = false }, onSimpan = { simpan() }, onBuang = { nav.popBackStack() })
+    }
+
     Scaffold(
         contentWindowInsets = tepiLayar,
         topBar = {
@@ -271,7 +279,7 @@ fun KelompokBuatScreen(nav: NavController, db: AppDatabase, bukuId: Int) {
                 windowInsets = tepiLayar.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
                 title = { Text(stringResource(R.string.title_add_group)) },
                 navigationIcon = {
-                    IconButton(onClick = { nav.popBackStack() }) {
+                    IconButton(onClick = { if (berubah) confirmKeluar = true else nav.popBackStack() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
@@ -310,31 +318,15 @@ fun KelompokBuatScreen(nav: NavController, db: AppDatabase, bukuId: Int) {
             LoadingButton(
                 text = stringResource(R.string.create_group),
                 loading = saving,
-                onClick = {
-                    if (kegiatan.isBlank()) {
-                        error = ctx.getString(R.string.err_activity_required)
-                        return@LoadingButton
-                    }
-                    error = null
-                    saving = true
-                    scope.launch {
-                        val k = saveKelompokLocal(db, bukuId, tanggal, kegiatan)
-                        saving = false
-                        nav.navigate("kelompok/$bukuId/${k.localId}") {
-                            popUpTo("kelompok_baru/$bukuId") { inclusive = true }
-                        }
-                    }
-                },
+                onClick = { simpan() },
             )
         }
     }
 }
 
 /** Detail 1 kelompok: total masuk/keluar + daftar anggota (cari + paging spt tab Transaksi),
- * tambah/edit/hapus anggota, hapus kelompok. FAB "Tambah Anggota" & pagination sengaja
- * diposisikan manual (bukan slot floatingActionButton bawaan Scaffold) supaya bisa diberi
- * jarak dari tombol "Hapus Kelompok" di bawahnya — kalau pakai slot bawaan, FAB melayang di
- * atas SELURUH body tanpa peduli isi Column, jadi menutupi tombol itu. */
+ * tambah/edit/hapus anggota, hapus kelompok. Tombol tambah & halaman ada di [BilahDaftar] di
+ * bawah daftar (bukan melayang), lalu tombol "Hapus Kelompok" di dasar layar. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun KelompokDetailScreen(nav: NavController, db: AppDatabase, bukuId: Int, kelompokLocalId: Long) {
@@ -428,7 +420,7 @@ fun KelompokDetailScreen(nav: NavController, db: AppDatabase, bukuId: Int, kelom
             )
 
             Text(
-stringResource(R.string.count_members, filteredAnggota.size),
+teksJumlah(R.plurals.count_members, filteredAnggota.size),
                 style = MaterialTheme.typography.bodySmall,
                 color = Color(0xFF6B7280),
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
@@ -436,7 +428,7 @@ stringResource(R.string.count_members, filteredAnggota.size),
 
             LazyColumn(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentPadding = PaddingValues(bottom = if (isEditor) 160.dp else if (pages > 1) 88.dp else 12.dp),
+                contentPadding = PaddingValues(bottom = 8.dp),
             ) {
                 items(pageItems, key = { it.localId }) { a ->
                     val isMasuk = a.masuk > 0
@@ -482,44 +474,26 @@ stringResource(R.string.count_members, filteredAnggota.size),
                     }
                 }
             }
-        }
 
-        if (pages > 1) {
-            FloatingPagination(
-                page = safePage,
-                pages = pages,
-                onPageChange = { page = it },
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = if (isEditor) 88.dp else 16.dp),
+            BilahDaftar(
+                page = safePage, pages = pages, onPageChange = { page = it },
+                labelTambah = stringResource(R.string.add_member), onTambah = if (isEditor) { { nav.navigate("kelompok_anggota/$bukuId/$kelompokLocalId/0") } } else null,
             )
-        }
 
-        if (isEditor) {
-            FloatingActionButton(
-                onClick = { nav.navigate("kelompok_anggota/$bukuId/$kelompokLocalId/0") },
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 88.dp),
-            ) {
-                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.add_member))
-            }
-        }
-
-        // Layar ini tidak punya bottom navbar (beda dari BukuScaffold) — tombol "Hapus Kelompok"
-        // sengaja MENGGANTIKAN posisi itu: bar melayang flush di dasar layar (spt NavigationBar),
-        // BUKAN sibling Column setelah LazyColumn yg di-weight (itu penyebab wilayah kosong
-        // sebelumnya — box LazyColumn dipaksa mengisi sisa layar, jadi jarak ke tombol jadi besar
-        // kalau anggotanya sedikit). Polanya sama dgn FAB & FloatingPagination di atas: overlay
-        // pd Box, posisi tetap di layar berapa pun panjang isi list (persis spt tab Transaksi).
-        if (isEditor) {
-            Surface(
-                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
-                tonalElevation = 3.dp,
-            ) {
-                OutlinedButton(
-                    onClick = { confirmHapusKelompok = true },
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = KeluarColor),
-                    modifier = Modifier.fillMaxWidth().padding(12.dp),
+            // Layar ini tidak punya bottom navbar (beda dari BukuScaffold): "Hapus Kelompok" menempati dasar layar itu.
+            if (isEditor) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    tonalElevation = 3.dp,
                 ) {
-                    Icon(Icons.Filled.Delete, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
-                    Text(stringResource(R.string.delete_group))
+                    OutlinedButton(
+                        onClick = { confirmHapusKelompok = true },
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = KeluarColor),
+                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                    ) {
+                        Icon(Icons.Filled.Delete, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
+                        Text(stringResource(R.string.delete_group))
+                    }
                 }
             }
         }
@@ -577,6 +551,11 @@ fun KelompokAnggotaFormScreen(nav: NavController, db: AppDatabase, bukuId: Int, 
 
     LaunchedEffect(bukuId) { buku = db.bukuDao().getById(bukuId) }
 
+    // Isi formulir saat dibuka, pembanding untuk menanyakan "belum disimpan" sebelum keluar.
+    var awal by remember { mutableStateOf<List<String>?>(null) }
+    var confirmKeluar by remember { mutableStateOf(false) }
+    fun isian() = listOf(tanggal, tipe, jenis, deskripsi, jumlahRaw)
+
     LaunchedEffect(kelompokLocalId, localId) {
         kelompok = db.kelompokDao().findByLocalId(kelompokLocalId)
         if (localId != 0L) {
@@ -593,6 +572,7 @@ fun KelompokAnggotaFormScreen(nav: NavController, db: AppDatabase, bukuId: Int, 
         } else {
             kelompok?.let { tanggal = it.tanggal }
         }
+        awal = isian()
         loaded = true
     }
 
@@ -643,6 +623,29 @@ fun KelompokAnggotaFormScreen(nav: NavController, db: AppDatabase, bukuId: Int, 
         return null
     }
 
+    fun simpan() {
+        val err = validate()
+        if (err != null) {
+            error = err
+            return
+        }
+        val k = kelompok ?: return
+        error = null
+        saving = true
+        scope.launch {
+            val t = saveKelompokAnggotaLocal(db, k, existing, tanggal, jenis, deskripsi, tipe, jumlahRaw.toIntOrNull() ?: 0)
+            if (existing == null) {
+                for (uri in pendingBukti) saveBuktiLocal(db, context, bukuId, t.localId, uri)
+            }
+            saving = false
+            nav.popBackStack()
+        }
+    }
+
+    val berubah = !readOnly && !saving && ((awal != null && awal != isian()) || pendingBukti.isNotEmpty())
+    fun keluar() { if (berubah) confirmKeluar = true else nav.popBackStack() }
+    BackHandler(enabled = berubah) { confirmKeluar = true }
+
     val pageTint = if (tipe == "masuk") MasukColor.copy(alpha = 0.08f) else KeluarColor.copy(alpha = 0.08f)
 
     Scaffold(
@@ -660,7 +663,7 @@ fun KelompokAnggotaFormScreen(nav: NavController, db: AppDatabase, bukuId: Int, 
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = { nav.popBackStack() }) {
+                    IconButton(onClick = { keluar() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
@@ -757,27 +760,14 @@ fun KelompokAnggotaFormScreen(nav: NavController, db: AppDatabase, bukuId: Int, 
                         text = stringResource(R.string.action_save),
                         loading = saving,
                         modifier = Modifier.weight(1f),
-                        onClick = {
-                            val err = validate()
-                            if (err != null) {
-                                error = err
-                                return@LoadingButton
-                            }
-                            val k = kelompok ?: return@LoadingButton
-                            error = null
-                            saving = true
-                            scope.launch {
-                                val t = saveKelompokAnggotaLocal(db, k, existing, tanggal, jenis, deskripsi, tipe, jumlahRaw.toIntOrNull() ?: 0)
-                                if (existing == null) {
-                                    for (uri in pendingBukti) saveBuktiLocal(db, context, bukuId, t.localId, uri)
-                                }
-                                saving = false
-                                nav.popBackStack()
-                            }
-                        },
+                        onClick = { simpan() },
                     )
                 }
             }
+        }
+
+        if (confirmKeluar) {
+            DialogBelumDisimpan(onTutup = { confirmKeluar = false }, onSimpan = { simpan() }, onBuang = { nav.popBackStack() })
         }
 
         if (confirmDelete) {

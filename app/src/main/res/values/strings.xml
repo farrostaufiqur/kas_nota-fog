@@ -83,8 +83,8 @@
     <string name="date_to">Sampai</string>
     <string name="search_transactions">Cari transaksi</string>
     <string name="search_transactions_hint">Jenis, kegiatan, deskripsi, atau jumlah</string>
-    <string name="count_transactions">%d transaksi</string>
-    <string name="count_transactions_short">%d transaksi</string>
+    <plurals name="count_transactions"><item quantity="other">%d transaksi</item></plurals>
+    <plurals name="count_transactions_short"><item quantity="other">%d transaksi</item></plurals>
 
     <!-- pagination -->
     <string name="page_first">Halaman pertama</string>
@@ -120,7 +120,7 @@
     <!-- kelompok -->
     <string name="search_groups">Cari kelompok</string>
     <string name="activity_name">Nama kegiatan</string>
-    <string name="count_groups">%d kelompok</string>
+    <plurals name="count_groups"><item quantity="other">%d kelompok</item></plurals>
     <string name="empty_groups">Belum ada kelompok.</string>
     <string name="add_group">Tambah Kelompok</string>
     <string name="title_add_group">Tambah Kelompok</string>
@@ -131,7 +131,7 @@
     <string name="group_default_title">Kelompok</string>
     <string name="search_members">Cari anggota</string>
     <string name="search_members_hint">Jenis, deskripsi, atau jumlah</string>
-    <string name="count_members">%d anggota</string>
+    <plurals name="count_members"><item quantity="other">%d anggota</item></plurals>
     <string name="empty_members">Belum ada anggota.</string>
     <string name="no_matching_members">Tidak ada anggota yang cocok.</string>
     <string name="add_member">Tambah Anggota</string>
@@ -142,5 +142,8 @@
     <string name="delete_group_warning">Semua anggota &amp; buktinya ikut terhapus. Tindakan ini tidak bisa dibatalkan.</string>
     <string name="delete_member_q">Hapus anggota ini?</string>
     <string name="receipts_max">Bukti (maks %d foto)</string>
-    <string name="group_members_count">%d transaksi</string>
+    <plurals name="group_members_count"><item quantity="other">%d transaksi</item></plurals>
+    <string name="unsaved_title">Isian belum disimpan</string>
+    <string name="unsaved_text">Isian di formulir ini akan hilang bila keluar sekarang.</string>
+    <string name="action_discard">Keluar tanpa simpan</string>
 </resources>

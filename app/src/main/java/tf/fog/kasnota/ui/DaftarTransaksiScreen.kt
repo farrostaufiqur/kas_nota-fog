@@ -24,7 +24,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.LastPage
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Clear
@@ -35,7 +34,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -141,7 +139,7 @@ fun DaftarTransaksiBody(nav: NavController, db: AppDatabase, bukuId: Int, buku: 
             )
 
             Text(
-                stringResource(R.string.count_transactions, result.total),
+                teksJumlah(R.plurals.count_transactions, result.total),
                 style = MaterialTheme.typography.bodySmall,
                 color = Color(0xFF6B7280),
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
@@ -149,7 +147,7 @@ fun DaftarTransaksiBody(nav: NavController, db: AppDatabase, bukuId: Int, buku: 
 
             LazyColumn(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentPadding = PaddingValues(bottom = if (result.pages > 1) 88.dp else 12.dp),
+                contentPadding = PaddingValues(bottom = 8.dp),
             ) {
                 items(result.items) { row ->
                     when (row) {
@@ -219,7 +217,7 @@ fun DaftarTransaksiBody(nav: NavController, db: AppDatabase, bukuId: Int, buku: 
                                     Column(modifier = Modifier.weight(1f)) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             val judul = row.kelompok.kegiatan ?: stringResource(R.string.group_default_title)
-                                            val jml = stringResource(R.string.count_transactions_short, row.count)
+                                            val jml = teksJumlah(R.plurals.count_transactions_short, row.count)
                                             Text(
                                                 "$judul — $jml",
                                                 style = MaterialTheme.typography.bodyMedium,
@@ -251,29 +249,15 @@ fun DaftarTransaksiBody(nav: NavController, db: AppDatabase, bukuId: Int, buku: 
                 }
             }
 
-        }
-
-        if (result.pages > 1) {
-            FloatingPagination(
-                page = result.page,
-                pages = result.pages,
-                onPageChange = { page = it },
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp),
+            BilahDaftar(
+                page = result.page, pages = result.pages, onPageChange = { page = it },
+                labelTambah = stringResource(R.string.add_transaction), onTambah = if (isEditor) { { nav.navigate("form/$bukuId/0") } } else null,
             )
-        }
-
-        if (isEditor) {
-            FloatingActionButton(
-                onClick = { nav.navigate("form/$bukuId/0") },
-                modifier = Modifier.padding(16.dp).align(Alignment.BottomEnd),
-            ) {
-                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.add_transaction))
-            }
         }
     }
 }
 
-/** Bar pagination melayang: panah bulat (« pertama, ‹ sebelumnya, › berikutnya, » terakhir —
+/** Bar pagination: panah bulat (« pertama, ‹ sebelumnya, › berikutnya, » terakhir —
  * yang tak relevan di ujung disembunyikan) + pil elips angka halaman yang bisa ditekan untuk
  * lompat langsung ke halaman tertentu. Dipakai juga di tab Kelompok & daftar anggota kelompok
  * (lihat KelompokScreen.kt) — bukan private lagi supaya bisa dipakai ulang di file lain. */
@@ -304,7 +288,7 @@ fun FloatingPagination(
                 .clip(RoundedCornerShape(50))
                 .background(Primary)
                 .clickable { showJumpDialog = true }
-                .padding(horizontal = 18.dp, vertical = 8.dp),
+                .padding(horizontal = 12.dp, vertical = 8.dp),
         ) {
             Text(
                 "$page / $pages",
