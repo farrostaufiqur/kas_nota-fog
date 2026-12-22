@@ -32,6 +32,7 @@ import tf.fog.kasnota.data.db.AppDatabase
  */
 @Composable
 fun SplashScreen(nav: NavController, db: AppDatabase) {
+    IkonBilahTerang()
     LaunchedEffect(Unit) {
         delay(300)
         val active = Prefs.activeBukuId

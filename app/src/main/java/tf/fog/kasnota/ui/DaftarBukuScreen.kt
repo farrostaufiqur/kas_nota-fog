@@ -1,5 +1,7 @@
 package tf.fog.kasnota.ui
 
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -50,8 +52,10 @@ fun DaftarBukuScreen(nav: NavController, db: AppDatabase) {
     LaunchedEffect(nav.currentBackStackEntry) { daftar = db.bukuDao().getAll() }
 
     Scaffold(
+        contentWindowInsets = tepiLayar,
         topBar = {
             TopAppBar(
+                windowInsets = tepiLayar.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
                 title = { Text(stringResource(R.string.title_cashbooks)) },
                 actions = {
                     IconButton(onClick = { nav.navigate("buku_baru") }) {
@@ -64,7 +68,7 @@ fun DaftarBukuScreen(nav: NavController, db: AppDatabase) {
         if (!loaded) return@Scaffold
         if (daftar.isEmpty()) {
             Column(
-                modifier = Modifier.fillMaxSize().padding(padding).padding(24.dp),
+                modifier = Modifier.isiLayar(padding).padding(24.dp),
                 verticalArrangement = Arrangement.Center,
             ) {
                 Text(
@@ -77,8 +81,8 @@ fun DaftarBukuScreen(nav: NavController, db: AppDatabase) {
         }
 
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = 16.dp),
+            modifier = Modifier.isiLayar(padding),
+            contentPadding = PaddingValues(vertical = 8.dp),
         ) {
             items(daftar) { buku ->
                 Card(

@@ -11,19 +11,19 @@ import java.time.YearMonth
 sealed class DisplayRow {
     abstract val tanggal: String
     abstract val sortId: Long
-    abstract val saldo: Int
+    abstract val saldo: Long
 
-    data class Standalone(val entity: TransaksiEntity, override val saldo: Int) : DisplayRow() {
+    data class Standalone(val entity: TransaksiEntity, override val saldo: Long) : DisplayRow() {
         override val tanggal get() = entity.tanggal
         override val sortId get() = entity.localId
     }
 
     data class Kelompok(
         val kelompok: KelompokEntity,
-        val masuk: Int,
-        val keluar: Int,
+        val masuk: Long,
+        val keluar: Long,
         val count: Int,
-        override val saldo: Int,
+        override val saldo: Long,
         override val sortId: Long,
     ) : DisplayRow() {
         override val tanggal get() = kelompok.tanggal
@@ -32,14 +32,14 @@ sealed class DisplayRow {
 
 data class LocalPage(val items: List<DisplayRow>, val page: Int, val pages: Int, val total: Int)
 
-data class KelompokSummary(val kelompok: KelompokEntity, val masuk: Int, val keluar: Int, val count: Int)
+data class KelompokSummary(val kelompok: KelompokEntity, val masuk: Long, val keluar: Long, val count: Int)
 
 /** Semua kelompok buku ini + total masuk/keluar/anggota masing-masing — dipakai tab Kelompok
  * (daftar khusus kelompok, terpisah dari daftar transaksi utama). */
 suspend fun listKelompokSummaries(db: AppDatabase, bukuId: Int): List<KelompokSummary> {
     return db.kelompokDao().getAll(bukuId).map { k ->
         val anggota = db.transaksiDao().listForKelompok(k.localId)
-        KelompokSummary(k, anggota.sumOf { it.masuk }, anggota.sumOf { it.keluar }, anggota.size)
+        KelompokSummary(k, anggota.sumOf { it.masuk.toLong() }, anggota.sumOf { it.keluar.toLong() }, anggota.size)
     }
 }
 
@@ -71,9 +71,10 @@ suspend fun listKelompokPage(
     return KelompokPage(filtered.drop(fromIdx).take(perPage), safePage, pages, total)
 }
 
-data class PeriodSummary(val masuk: Int, val keluar: Int)
+/** Penjumlahan rupiah selalu Long: Int hanya muat 2,147 miliar, lalu berbalik minus. */
+data class PeriodSummary(val masuk: Long, val keluar: Long)
 data class BerandaSummary(
-    val saldo: Int,
+    val saldo: Long,
     val pekanIni: PeriodSummary,
     val bulanIni: PeriodSummary,
     val tahunIni: PeriodSummary,
@@ -95,13 +96,13 @@ private fun periodRange(period: Period): Pair<LocalDate, LocalDate> {
 /** Ringkasan Beranda: saldo total + rekap masuk/keluar 7 hari, 30 hari, 12 bulan terakhir. */
 suspend fun computeBerandaSummary(db: AppDatabase, bukuId: Int): BerandaSummary {
     val all = db.transaksiDao().getAllForSaldo(bukuId)
-    val saldo = all.sumOf { it.masuk - it.keluar }
+    val saldo = all.sumOf { it.masuk.toLong() - it.keluar }
 
     fun sumForRange(dari: LocalDate, sampai: LocalDate): PeriodSummary {
         val dariStr = dari.toString()
         val sampaiStr = sampai.toString()
-        var masuk = 0
-        var keluar = 0
+        var masuk = 0L
+        var keluar = 0L
         all.forEach {
             if (it.tanggal >= dariStr && it.tanggal <= sampaiStr) { masuk += it.masuk; keluar += it.keluar }
         }
@@ -120,7 +121,7 @@ suspend fun computeBerandaSummary(db: AppDatabase, bukuId: Int): BerandaSummary 
     )
 }
 
-data class JenisSlice(val jenis: String, val nominal: Int)
+data class JenisSlice(val jenis: String, val nominal: Long)
 
 /** Distribusi total nominal (masuk+keluar) per jenis, dalam periode terpilih — data pie chart Beranda. */
 suspend fun computeJenisDistribution(db: AppDatabase, bukuId: Int, period: Period): List<JenisSlice> {
@@ -131,7 +132,7 @@ suspend fun computeJenisDistribution(db: AppDatabase, bukuId: Int, period: Perio
     return all
         .filter { it.tanggal >= dariStr && it.tanggal <= sampaiStr }
         .groupBy { it.jenis?.takeIf { j -> j.isNotBlank() } ?: "Umum" }
-        .map { (jenis, list) -> JenisSlice(jenis, list.sumOf { it.masuk + it.keluar }) }
+        .map { (jenis, list) -> JenisSlice(jenis, list.sumOf { it.masuk.toLong() + it.keluar }) }
         .filter { it.nominal > 0 }
         .sortedByDescending { it.nominal }
 }
@@ -186,9 +187,9 @@ suspend fun listTransaksiWithSaldo(
     perPage: Int = 20,
 ): LocalPage {
     val all = db.transaksiDao().getAllForSaldo(bukuId) // ASC tanggal, localId
-    var running = 0
+    var running = 0L
     val withSaldo = all.map {
-        running += it.masuk - it.keluar
+        running += it.masuk.toLong() - it.keluar
         it to running
     }
 
@@ -196,8 +197,8 @@ suspend fun listTransaksiWithSaldo(
     // anggota yang paling akhir secara kronologis) — sama semantik dgn query_transaksi_with_saldo
     // di backend (services.py), lihat docstring model di sana.
     data class KelompokAcc(
-        var masuk: Int = 0, var keluar: Int = 0, var count: Int = 0,
-        var saldo: Int = 0, var sortTanggal: String = "", var sortId: Long = 0,
+        var masuk: Long = 0, var keluar: Long = 0, var count: Int = 0,
+        var saldo: Long = 0, var sortTanggal: String = "", var sortId: Long = 0,
     )
     val grouped = LinkedHashMap<Long, KelompokAcc>()
     val rows = mutableListOf<DisplayRow>()
@@ -256,14 +257,14 @@ data class ReportRow(
     val deskripsi: String,
     val masuk: Int,
     val keluar: Int,
-    val saldo: Int,
+    val saldo: Long,
 )
 
 data class ReportData(
     val rows: List<ReportRow>,
-    val totalMasuk: Int,
-    val totalKeluar: Int,
-    val saldoAkhir: Int,
+    val totalMasuk: Long,
+    val totalKeluar: Long,
+    val saldoAkhir: Long,
 )
 
 /** Tabel keuangan penuh untuk rentang [from]..[to] (inklusif, yyyy-MM-dd). Saldo dihitung
@@ -272,10 +273,10 @@ data class ReportData(
 suspend fun flatTransaksiForRange(db: AppDatabase, bukuId: Int, from: String, to: String): ReportData {
     val all = db.transaksiDao().getAllForSaldo(bukuId) // urut tanggal ASC, localId ASC
     val kelompokKegiatan = db.kelompokDao().getAll(bukuId).associate { it.localId to (it.kegiatan ?: "") }
-    var running = 0
+    var running = 0L
     val rows = mutableListOf<ReportRow>()
     for (t in all) {
-        running += t.masuk - t.keluar
+        running += t.masuk.toLong() - t.keluar
         if (t.tanggal < from || t.tanggal > to) continue
         val keg = t.kegiatan?.takeUnless { it.isBlank() }
             ?: t.kelompokLocalId?.let { kelompokKegiatan[it] }.orEmpty()
@@ -292,5 +293,5 @@ suspend fun flatTransaksiForRange(db: AppDatabase, bukuId: Int, from: String, to
             )
         )
     }
-    return ReportData(rows, rows.sumOf { it.masuk }, rows.sumOf { it.keluar }, rows.lastOrNull()?.saldo ?: running)
+    return ReportData(rows, rows.sumOf { it.masuk.toLong() }, rows.sumOf { it.keluar.toLong() }, rows.lastOrNull()?.saldo ?: running)
 }

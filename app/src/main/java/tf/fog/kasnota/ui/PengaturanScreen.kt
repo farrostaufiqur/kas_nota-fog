@@ -1,5 +1,7 @@
 package tf.fog.kasnota.ui
 
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -65,8 +67,10 @@ import tf.fog.kasnota.data.importBukuJson
 @Composable
 fun PengaturanScreen(nav: NavController, db: AppDatabase) {
     Scaffold(
+        contentWindowInsets = tepiLayar,
         topBar = {
             TopAppBar(
+                windowInsets = tepiLayar.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
                 title = { Text(stringResource(R.string.tab_settings)) },
                 navigationIcon = {
                     if (nav.previousBackStackEntry != null) {
@@ -79,7 +83,7 @@ fun PengaturanScreen(nav: NavController, db: AppDatabase) {
         },
     ) { padding ->
         Column(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(20.dp)
+            modifier = Modifier.isiLayar(padding).padding(20.dp)
                 .verticalScroll(rememberScrollState()),
         ) {
             PengaturanBody(nav, db, bukuId = null, embedded = false)

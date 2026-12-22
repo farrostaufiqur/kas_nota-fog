@@ -1,5 +1,6 @@
 package tf.fog.kasnota.ui
 
+import androidx.compose.foundation.layout.heightIn
 import android.media.AudioManager
 import android.media.ToneGenerator
 import android.os.Handler
@@ -60,12 +61,17 @@ fun playDeleteHintSound() {
 }
 
 /** Format "Rp 1.234.567" — sama seperti formatter JS di web. */
-fun formatRupiah(amount: Int): String {
+fun formatRupiah(amount: Int): String = formatRupiah(amount.toLong())
+
+fun formatRupiah(amount: Long): String {
     val sign = if (amount < 0) "-" else ""
     val grouped = kotlin.math.abs(amount).toString()
         .reversed().chunked(3).joinToString(".").reversed()
     return "${sign}Rp $grouped"
 }
+
+/** Nominal terbesar untuk satu transaksi. */
+private const val MAKS_JUMLAH = 2_000_000_000L
 
 /** Saat fokus (sedang diketik): angka polos, gampang diedit. Saat blur atau tekan Enter/Done:
  * diformat jadi "Rp x.xxx.xxx" — supaya tidak mengganggu posisi kursor/mengetik selagi aktif. */
@@ -86,7 +92,11 @@ fun RupiahField(
     }
     OutlinedTextField(
         value = displayValue,
-        onValueChange = { newText -> onRawDigitsChange(newText.filter { it.isDigit() }) },
+        // jumlah disimpan sebagai Int; angka di atas batasnya dulu tampil negatif lalu ditolak dengan pesan yang salah
+        onValueChange = { newText ->
+            val angka = newText.filter { it.isDigit() }.trimStart('0')
+            if (angka.isEmpty() || (angka.toLongOrNull() ?: Long.MAX_VALUE) <= MAKS_JUMLAH) onRawDigitsChange(angka)
+        },
         label = { Text(label) },
         singleLine = true,
         readOnly = readOnly,
@@ -113,7 +123,7 @@ fun LoadingButton(
         enabled = enabled && !loading,
         colors = colors,
         shape = RoundedCornerShape(12.dp),
-        modifier = modifier.fillMaxWidth().height(48.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
     ) {
         if (loading) {
             CircularProgressIndicator(

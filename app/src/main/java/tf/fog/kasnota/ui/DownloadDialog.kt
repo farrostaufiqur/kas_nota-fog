@@ -1,5 +1,7 @@
 package tf.fog.kasnota.ui
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import android.app.DatePickerDialog
 import android.content.Intent
 import android.widget.Toast
@@ -105,7 +107,7 @@ fun DownloadDialog(db: AppDatabase, bukuId: Int, onDismiss: () -> Unit) {
         onDismissRequest = { if (!busy) onDismiss() },
         title = { Text(stringResource(R.string.download_report)) },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 OutlinedTextField(
                     value = from, onValueChange = {}, readOnly = true,
                     label = { Text(stringResource(R.string.report_start_date)) },

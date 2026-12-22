@@ -1,5 +1,9 @@
 package tf.fog.kasnota.ui
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
 import android.app.DatePickerDialog
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -118,43 +122,19 @@ fun KelompokListBody(nav: NavController, db: AppDatabase, bukuId: Int, buku: Buk
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
             Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
-                OutlinedTextField(
-                    value = dateFrom,
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text(stringResource(R.string.date_from)) },
-                    trailingIcon = {
-                        if (dateFrom.isNotEmpty()) {
-                            IconButton(onClick = { dateFrom = ""; page = 1 }) {
-                                Icon(Icons.Filled.Clear, contentDescription = stringResource(R.string.clear_filter))
-                            }
-                        } else {
-                            IconButton(onClick = { openPicker(dateFrom) { dateFrom = it; page = 1 } }) {
-                                Icon(Icons.Filled.DateRange, contentDescription = stringResource(R.string.pick_date))
-                            }
-                        }
-                    },
-                    shape = RoundedCornerShape(12.dp),
+                KolomTanggal(
+                    label = stringResource(R.string.date_from),
+                    nilai = dateFrom,
+                    onPilih = { openPicker(dateFrom) { dateFrom = it; page = 1 } },
+                    onHapus = { dateFrom = ""; page = 1 },
                     modifier = Modifier.weight(1f),
                 )
                 Spacer(Modifier.width(8.dp))
-                OutlinedTextField(
-                    value = dateTo,
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text(stringResource(R.string.date_to)) },
-                    trailingIcon = {
-                        if (dateTo.isNotEmpty()) {
-                            IconButton(onClick = { dateTo = ""; page = 1 }) {
-                                Icon(Icons.Filled.Clear, contentDescription = stringResource(R.string.clear_filter))
-                            }
-                        } else {
-                            IconButton(onClick = { openPicker(dateTo) { dateTo = it; page = 1 } }) {
-                                Icon(Icons.Filled.DateRange, contentDescription = stringResource(R.string.pick_date))
-                            }
-                        }
-                    },
-                    shape = RoundedCornerShape(12.dp),
+                KolomTanggal(
+                    label = stringResource(R.string.date_to),
+                    nilai = dateTo,
+                    onPilih = { openPicker(dateTo) { dateTo = it; page = 1 } },
+                    onHapus = { dateTo = ""; page = 1 },
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -162,7 +142,7 @@ fun KelompokListBody(nav: NavController, db: AppDatabase, bukuId: Int, buku: Buk
                 value = q,
                 onValueChange = { q = it; page = 1 },
                 label = { Text(stringResource(R.string.search_groups)) },
-                placeholder = { Text("Nama kegiatan") },
+                placeholder = { Text(stringResource(R.string.activity_name)) },
                 singleLine = true,
                 leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                 trailingIcon = {
@@ -285,8 +265,10 @@ fun KelompokBuatScreen(nav: NavController, db: AppDatabase, bukuId: Int) {
     }
 
     Scaffold(
+        contentWindowInsets = tepiLayar,
         topBar = {
             TopAppBar(
+                windowInsets = tepiLayar.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
                 title = { Text(stringResource(R.string.title_add_group)) },
                 navigationIcon = {
                     IconButton(onClick = { nav.popBackStack() }) {
@@ -296,7 +278,7 @@ fun KelompokBuatScreen(nav: NavController, db: AppDatabase, bukuId: Int) {
             )
         },
     ) { padding ->
-        Column(modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
+        Column(modifier = Modifier.isiLayar(padding).verticalScroll(rememberScrollState()).padding(16.dp)) {
             Text(
                 stringResource(R.string.group_hint),
                 style = MaterialTheme.typography.bodySmall,
@@ -375,8 +357,8 @@ fun KelompokDetailScreen(nav: NavController, db: AppDatabase, bukuId: Int, kelom
     LaunchedEffect(nav.currentBackStackEntry) { reload() }
 
     val isEditor = true
-    val totalMasuk = anggota.sumOf { it.masuk }
-    val totalKeluar = anggota.sumOf { it.keluar }
+    val totalMasuk = anggota.sumOf { it.masuk.toLong() }
+    val totalKeluar = anggota.sumOf { it.keluar.toLong() }
 
     val filteredAnggota = remember(anggota, q) {
         val qLower = q.trim().lowercase()
@@ -394,8 +376,10 @@ fun KelompokDetailScreen(nav: NavController, db: AppDatabase, bukuId: Int, kelom
     val pageItems = filteredAnggota.drop((safePage - 1) * perPage).take(perPage)
 
     Scaffold(
+        contentWindowInsets = tepiLayar,
         topBar = {
             TopAppBar(
+                windowInsets = tepiLayar.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
                 title = { Text(kelompok?.kegiatan ?: stringResource(R.string.group_default_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
                     IconButton(onClick = { nav.popBackStack() }) {
@@ -405,32 +389,22 @@ fun KelompokDetailScreen(nav: NavController, db: AppDatabase, bukuId: Int, kelom
             )
         },
     ) { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+        Box(modifier = Modifier.isiLayar(padding)) {
         Column(modifier = Modifier.fillMaxSize()) {
             Row(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.Top) {
                 // Masuk & Keluar kartu terpisah, sejajar kiri-kanan — masing2 dapat lebar penuh
                 // 1/2 kolom (bukan berbagi 1 kartu) supaya nominal besar tidak terpotong.
                 Card(modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp)) {
                     Column(modifier = Modifier.padding(10.dp)) {
-                        Text("Masuk", style = MaterialTheme.typography.bodySmall, color = Color(0xFF6B7280))
-                        Text(
-                            formatRupiah(totalMasuk),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MasukColor,
-                        )
+                        Text(stringResource(R.string.amount_in), style = MaterialTheme.typography.bodySmall, color = Color(0xFF6B7280))
+                        TeksMuat(formatRupiah(totalMasuk), MasukColor, MaterialTheme.typography.titleMedium, FontWeight.Bold)
                     }
                 }
                 Spacer(Modifier.width(8.dp))
                 Card(modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp)) {
                     Column(modifier = Modifier.padding(10.dp)) {
-                        Text("Keluar", style = MaterialTheme.typography.bodySmall, color = Color(0xFF6B7280))
-                        Text(
-                            formatRupiah(totalKeluar),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = KeluarColor,
-                        )
+                        Text(stringResource(R.string.amount_out), style = MaterialTheme.typography.bodySmall, color = Color(0xFF6B7280))
+                        TeksMuat(formatRupiah(totalKeluar), KeluarColor, MaterialTheme.typography.titleMedium, FontWeight.Bold)
                     }
                 }
             }
@@ -672,9 +646,11 @@ fun KelompokAnggotaFormScreen(nav: NavController, db: AppDatabase, bukuId: Int, 
     val pageTint = if (tipe == "masuk") MasukColor.copy(alpha = 0.08f) else KeluarColor.copy(alpha = 0.08f)
 
     Scaffold(
+        contentWindowInsets = tepiLayar,
         containerColor = pageTint,
         topBar = {
             TopAppBar(
+                windowInsets = tepiLayar.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
                 title = {
                     Text(
                         when {
@@ -693,7 +669,7 @@ fun KelompokAnggotaFormScreen(nav: NavController, db: AppDatabase, bukuId: Int, 
     ) { padding ->
         if (!loaded) return@Scaffold
         Column(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp).verticalScroll(rememberScrollState()),
+            modifier = Modifier.isiLayar(padding).padding(16.dp).verticalScroll(rememberScrollState()),
         ) {
             kelompok?.kegiatan?.let {
                 Text(it, style = MaterialTheme.typography.labelLarge, color = Primary)
@@ -723,10 +699,10 @@ fun KelompokAnggotaFormScreen(nav: NavController, db: AppDatabase, bukuId: Int, 
             if (readOnly) {
                 OutlinedTextField(
                     value = jenis.ifBlank { "-" }, onValueChange = {}, readOnly = true,
-                    label = { Text("Jenis") }, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.report_col_type)) }, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth(),
                 )
             } else {
-                OpsiComboBox(db, bukuId, "jenis", "Jenis (opsional)", jenis, { jenis = it })
+                OpsiComboBox(db, bukuId, "jenis", stringResource(R.string.field_type_optional), jenis, { jenis = it })
             }
 
             Spacer(Modifier.height(12.dp))
@@ -773,7 +749,7 @@ fun KelompokAnggotaFormScreen(nav: NavController, db: AppDatabase, bukuId: Int, 
                         OutlinedButton(
                             onClick = { confirmDelete = true },
                             colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = KeluarColor),
-                            modifier = Modifier.weight(1f).height(48.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                         ) { Text(stringResource(R.string.action_delete)) }
                         Spacer(Modifier.width(12.dp))
                     }

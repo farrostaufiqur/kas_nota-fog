@@ -1,5 +1,8 @@
 package tf.fog.kasnota
 
+import android.content.res.Configuration
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import android.content.pm.ActivityInfo
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -30,11 +33,12 @@ import tf.fog.kasnota.ui.SplashScreen
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        requestedOrientation = if (resources.configuration.smallestScreenWidthDp >= 600) {
-            ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-        } else {
-            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-        }
+        // Tema selalu terang: ikon bilah sistem harus gelap (di Android 15+ bilahnya transparan di atas latar putih).
+        enableEdgeToEdge(
+            SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+            SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+        )
+        aturOrientasi(resources.configuration)
         Prefs.init(this)
         val db = AppDatabase.get(this)
         setContent {
@@ -42,6 +46,17 @@ class MainActivity : ComponentActivity() {
                 AppNav(db)
             }
         }
+    }
+
+    /** HP dikunci tegak; tablet dan HP lipat yang sedang terbuka boleh diputar. */
+    private fun aturOrientasi(c: Configuration) {
+        requestedOrientation = if (c.smallestScreenWidthDp >= 600) ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        aturOrientasi(newConfig)
     }
 }
 

@@ -1,5 +1,6 @@
 package tf.fog.kasnota.ui
 
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -42,6 +43,19 @@ fun colorForLabel(label: String): Color {
     return Color.hsv(hue, 0.55f, 0.85f)
 }
 
+/** Warna tiap jenis di satu diagram: mulai dari [colorForLabel], digeser bila terlalu mirip dengan warna yang sudah dipakai. */
+private fun warnaPerJenis(jenis: List<String>): Map<String, Color> {
+    val dipakai = ArrayList<Float>()
+    return jenis.associateWith { j ->
+        var hue = Random(j.hashCode()).nextFloat() * 360f
+        val jarak = (300f / jenis.size.coerceAtLeast(1)).coerceIn(12f, 40f)
+        var coba = 0
+        while (coba++ < 30 && dipakai.any { val d = kotlin.math.abs(it - hue); minOf(d, 360f - d) < jarak }) hue = (hue + 47f) % 360f
+        dipakai += hue
+        Color.hsv(hue, 0.55f, 0.85f)
+    }
+}
+
 /** Pie chart distribusi nominal per jenis, dengan legenda warna di sampingnya — legenda dibuat
  * "chip" yang mengalir (wrap) beberapa label per baris (2 kolom, bukan 1 label per baris) supaya
  * tidak makin tinggi kalau jenis-nya banyak; tinggi menyesuaikan jumlah baris chip secara dinamis
@@ -59,6 +73,7 @@ fun PieChartWithLegend(slices: List<JenisSlice>, modifier: Modifier = Modifier) 
         return
     }
     val total = slices.sumOf { it.nominal }.coerceAtLeast(1)
+    val warna = remember(slices) { warnaPerJenis(slices.map { it.jenis }) }
 
     Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
         Canvas(modifier = Modifier.size(110.dp)) {
@@ -66,7 +81,7 @@ fun PieChartWithLegend(slices: List<JenisSlice>, modifier: Modifier = Modifier) 
             slices.forEach { slice ->
                 val sweep = 360f * slice.nominal / total
                 drawArc(
-                    color = colorForLabel(slice.jenis),
+                    color = warna.getValue(slice.jenis),
                     startAngle = startAngle,
                     sweepAngle = sweep,
                     useCenter = true,
@@ -83,10 +98,10 @@ fun PieChartWithLegend(slices: List<JenisSlice>, modifier: Modifier = Modifier) 
             slices.forEach { slice ->
                 val pct = slice.nominal * 100 / total
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(8.dp).background(colorForLabel(slice.jenis), CircleShape))
+                    Box(Modifier.size(8.dp).background(warna.getValue(slice.jenis), CircleShape))
                     Spacer(Modifier.width(4.dp))
                     Text(
-                        "${slice.jenis} ($pct%)",
+                        "${if (slice.jenis == "Umum") stringResource(R.string.label_umum) else slice.jenis} ($pct%)",
                         style = MaterialTheme.typography.labelSmall,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

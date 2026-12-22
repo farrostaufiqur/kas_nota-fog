@@ -1,5 +1,9 @@
 package tf.fog.kasnota.ui
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -46,8 +50,10 @@ fun BukuFormScreen(nav: NavController, db: AppDatabase) {
     var saving by remember { mutableStateOf(false) }
 
     Scaffold(
+        contentWindowInsets = tepiLayar,
         topBar = {
             TopAppBar(
+                windowInsets = tepiLayar.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
                 title = { Text(stringResource(R.string.new_cashbook_title)) },
                 navigationIcon = {
                     IconButton(onClick = { nav.popBackStack() }) {
@@ -57,7 +63,7 @@ fun BukuFormScreen(nav: NavController, db: AppDatabase) {
             )
         },
     ) { padding ->
-        Column(modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
+        Column(modifier = Modifier.isiLayar(padding).verticalScroll(rememberScrollState()).padding(16.dp)) {
             OutlinedTextField(
                 value = nama,
                 onValueChange = { nama = it; error = null },

@@ -1,5 +1,17 @@
 package tf.fog.kasnota.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -46,9 +58,38 @@ fun BukuScaffold(nav: NavController, db: AppDatabase, bukuId: Int) {
     LaunchedEffect(bukuId) { buku = db.bukuDao().getById(bukuId) }
     LaunchedEffect(nav.currentBackStackEntry) { buku = db.bukuDao().getById(bukuId) }
 
+    val lebar = layarLebar()
+    val tabs = listOf(
+        Triple(TAB_BERANDA, Icons.Filled.Home, stringResource(R.string.tab_home)),
+        Triple(TAB_TRANSAKSI, Icons.AutoMirrored.Filled.List, stringResource(R.string.tab_transactions)),
+        Triple(TAB_KELOMPOK, Icons.Filled.Groups, stringResource(R.string.tab_groups)),
+        Triple(TAB_PENGATURAN, Icons.Filled.Settings, stringResource(R.string.tab_settings)),
+    )
+
+    Row(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    if (lebar) {
+        NavigationRail(
+            containerColor = MaterialTheme.colorScheme.surface,
+            windowInsets = tepiLayar.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical),
+        ) {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                tabs.forEach { (nomor, ikon, nama) ->
+                    NavigationRailItem(
+                        selected = tab == nomor,
+                        onClick = { tab = nomor },
+                        icon = { Icon(ikon, contentDescription = null) },
+                        label = { LabelTab(nama) },
+                    )
+                }
+            }
+        }
+    }
     Scaffold(
+        modifier = Modifier.weight(1f).then(if (lebar) Modifier.consumeWindowInsets(tepiKiri) else Modifier),
+        contentWindowInsets = tepiLayar,
         topBar = {
             TopAppBar(
+                windowInsets = tepiLayar.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
                 title = {
                     Text(
                         when (tab) {
@@ -57,40 +98,25 @@ fun BukuScaffold(nav: NavController, db: AppDatabase, bukuId: Int) {
                             TAB_KELOMPOK -> stringResource(R.string.tab_groups)
                             else -> stringResource(R.string.tab_settings)
                         },
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 },
             )
         },
         bottomBar = {
-            NavigationBar {
-                NavigationBarItem(
-                    selected = tab == TAB_BERANDA,
-                    onClick = { tab = TAB_BERANDA },
-                    icon = { Icon(Icons.Filled.Home, contentDescription = null) },
-                    label = { Text(stringResource(R.string.tab_home)) },
-                )
-                NavigationBarItem(
-                    selected = tab == TAB_TRANSAKSI,
-                    onClick = { tab = TAB_TRANSAKSI },
-                    icon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = null) },
-                    label = { Text(stringResource(R.string.tab_transactions)) },
-                )
-                NavigationBarItem(
-                    selected = tab == TAB_KELOMPOK,
-                    onClick = { tab = TAB_KELOMPOK },
-                    icon = { Icon(Icons.Filled.Groups, contentDescription = null) },
-                    label = { Text(stringResource(R.string.tab_groups)) },
-                )
-                NavigationBarItem(
-                    selected = tab == TAB_PENGATURAN,
-                    onClick = { tab = TAB_PENGATURAN },
-                    icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
-                    label = { Text(stringResource(R.string.tab_settings)) },
-                )
+            if (!lebar) NavigationBar {
+                tabs.forEach { (nomor, ikon, nama) ->
+                    NavigationBarItem(
+                        selected = tab == nomor,
+                        onClick = { tab = nomor },
+                        icon = { Icon(ikon, contentDescription = null) },
+                        label = { LabelTab(nama) },
+                    )
+                }
             }
         },
     ) { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+        Box(modifier = Modifier.isiLayar(padding)) {
             when (tab) {
                 TAB_BERANDA -> BerandaBody(nav, db, bukuId)
                 TAB_TRANSAKSI -> DaftarTransaksiBody(nav, db, bukuId, buku)
@@ -98,5 +124,6 @@ fun BukuScaffold(nav: NavController, db: AppDatabase, bukuId: Int) {
                 else -> PengaturanBody(nav, db, bukuId)
             }
         }
+    }
     }
 }

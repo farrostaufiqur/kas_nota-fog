@@ -79,8 +79,8 @@
     <string name="chart_empty">No transactions for this period.</string>
 
     <!-- transaction list -->
-    <string name="date_from">From date</string>
-    <string name="date_to">To date</string>
+    <string name="date_from">From</string>
+    <string name="date_to">To</string>
     <string name="search_transactions">Search transactions</string>
     <string name="search_transactions_hint">Type, activity, description or amount</string>
     <string name="count_transactions">%d transactions</string>
@@ -99,7 +99,7 @@
     <string name="title_add_transaction">Add Transaction</string>
     <string name="title_edit_transaction">Edit Transaction</string>
     <string name="field_date">Date</string>
-    <string name="field_type">Type</string>
+    <string name="field_type">Direction</string>
     <string name="field_activity_optional">Activity (optional)</string>
     <string name="field_type_optional">Type (optional)</string>
     <string name="field_description">Description</string>

@@ -1,5 +1,6 @@
 package tf.fog.kasnota.ui
 
+import androidx.compose.ui.unit.sp
 import android.app.DatePickerDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -105,43 +106,19 @@ fun DaftarTransaksiBody(nav: NavController, db: AppDatabase, bukuId: Int, buku: 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
             Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
-                OutlinedTextField(
-                    value = dateFrom,
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text(stringResource(R.string.date_from)) },
-                    trailingIcon = {
-                        if (dateFrom.isNotEmpty()) {
-                            IconButton(onClick = { dateFrom = ""; page = 1 }) {
-                                Icon(Icons.Filled.Clear, contentDescription = stringResource(R.string.clear_filter))
-                            }
-                        } else {
-                            IconButton(onClick = { openPicker(dateFrom) { dateFrom = it; page = 1 } }) {
-                                Icon(Icons.Filled.DateRange, contentDescription = stringResource(R.string.pick_date))
-                            }
-                        }
-                    },
-                    shape = RoundedCornerShape(12.dp),
+                KolomTanggal(
+                    label = stringResource(R.string.date_from),
+                    nilai = dateFrom,
+                    onPilih = { openPicker(dateFrom) { dateFrom = it; page = 1 } },
+                    onHapus = { dateFrom = ""; page = 1 },
                     modifier = Modifier.weight(1f),
                 )
                 Spacer(Modifier.width(8.dp))
-                OutlinedTextField(
-                    value = dateTo,
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text(stringResource(R.string.date_to)) },
-                    trailingIcon = {
-                        if (dateTo.isNotEmpty()) {
-                            IconButton(onClick = { dateTo = ""; page = 1 }) {
-                                Icon(Icons.Filled.Clear, contentDescription = stringResource(R.string.clear_filter))
-                            }
-                        } else {
-                            IconButton(onClick = { openPicker(dateTo) { dateTo = it; page = 1 } }) {
-                                Icon(Icons.Filled.DateRange, contentDescription = stringResource(R.string.pick_date))
-                            }
-                        }
-                    },
-                    shape = RoundedCornerShape(12.dp),
+                KolomTanggal(
+                    label = stringResource(R.string.date_to),
+                    nilai = dateTo,
+                    onPilih = { openPicker(dateTo) { dateTo = it; page = 1 } },
+                    onHapus = { dateTo = ""; page = 1 },
                     modifier = Modifier.weight(1f),
                 )
             }

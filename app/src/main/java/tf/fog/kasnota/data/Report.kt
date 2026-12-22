@@ -24,7 +24,9 @@ data class ReportBundle(
     val buktiPaths: Map<Long, List<String>>,
 )
 
-private fun rp(n: Int): String {
+private fun rp(n: Int): String = rp(n.toLong())
+
+private fun rp(n: Long): String {
     val sign = if (n < 0) "-" else ""
     val g = kotlin.math.abs(n).toString().reversed().chunked(3).joinToString(".").reversed()
     return "${sign}Rp $g"
@@ -91,7 +93,8 @@ private fun writePdf(context: Context, bundle: ReportBundle, out: File) {
     var totalPages = 1
     // hitung total halaman tabel dulu
     run {
-        val perPage = ((bottom - topAfterHeader) / rowH).toInt()
+        // 4f = jarak garis kepala tabel; tanpa itu jumlah halaman bisa selisih satu dari yang digambar
+        val perPage = ((bottom - topAfterHeader - 4f) / rowH).toInt()
         totalPages = maxOf(1, (bundle.data.rows.size + perPage - 1) / perPage)
     }
     // + halaman lampiran (1 gambar per halaman)
@@ -141,7 +144,15 @@ private fun writePdf(context: Context, bundle: ReportBundle, out: File) {
                 if (r.masuk > 0) rp(r.masuk) else "", if (r.keluar > 0) rp(r.keluar) else "", rp(r.saldo),
             )
             for (i in vals.indices) {
-                c.drawText(ellipsize(vals[i], cell, cols[i] - 4f), colX[i] + 2f, y, cell)
+                val lebar = cols[i] - 4f
+                if (i >= 4) {
+                    // Nominal tidak boleh dipotong: "Rp 1.750.000…" terbaca sejuta. Hurufnya yang mengecil.
+                    val angka = Paint(cell)
+                    while (angka.measureText(vals[i]) > lebar && angka.textSize > 4f) angka.textSize -= 0.25f
+                    c.drawText(vals[i], colX[i] + 2f, y, angka)
+                } else {
+                    c.drawText(ellipsize(vals[i], cell, lebar), colX[i] + 2f, y, cell)
+                }
             }
             c.drawLine(MARGIN, y + 3f, colX.last(), y + 3f, line)
             y += rowH

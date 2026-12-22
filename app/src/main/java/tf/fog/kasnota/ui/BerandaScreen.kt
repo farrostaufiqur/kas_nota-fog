@@ -1,5 +1,6 @@
 package tf.fog.kasnota.ui
 
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -92,7 +93,7 @@ fun BerandaBody(nav: NavController, db: AppDatabase, bukuId: Int) {
         Button(
             onClick = { nav.navigate("form/$bukuId/0") },
             shape = RoundedCornerShape(12.dp),
-            modifier = Modifier.fillMaxWidth().height(48.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
         ) {
             Icon(Icons.Filled.Add, contentDescription = null)
             Spacer(Modifier.width(8.dp))
@@ -142,7 +143,7 @@ private fun PeriodBox(
         ),
         modifier = if (selected) modifier.border(1.5.dp, Primary, RoundedCornerShape(12.dp)) else modifier,
     ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(10.dp)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp)) {
             Text(
                 label,
                 style = MaterialTheme.typography.labelMedium,
@@ -151,16 +152,10 @@ private fun PeriodBox(
             )
             Spacer(Modifier.height(8.dp))
             Text(stringResource(R.string.amount_in), style = MaterialTheme.typography.labelSmall, color = Color(0xFF6B7280))
-            Text(
-                formatRupiah(p.masuk), color = MasukColor, fontWeight = FontWeight.SemiBold,
-                style = MaterialTheme.typography.bodySmall,
-            )
+            TeksMuat(formatRupiah(p.masuk), MasukColor)
             Spacer(Modifier.height(6.dp))
             Text(stringResource(R.string.amount_out), style = MaterialTheme.typography.labelSmall, color = Color(0xFF6B7280))
-            Text(
-                formatRupiah(p.keluar), color = KeluarColor, fontWeight = FontWeight.SemiBold,
-                style = MaterialTheme.typography.bodySmall,
-            )
+            TeksMuat(formatRupiah(p.keluar), KeluarColor)
         }
     }
 }

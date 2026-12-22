@@ -1,5 +1,11 @@
 package tf.fog.kasnota.ui
 
+import android.graphics.Bitmap
+import java.io.File
+import java.io.InputStream
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
 import android.app.DatePickerDialog
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -193,9 +199,11 @@ fun FormScreen(nav: NavController, db: AppDatabase, bukuId: Int, localId: Long) 
     val pageTint = if (tipe == "masuk") MasukColor.copy(alpha = 0.08f) else KeluarColor.copy(alpha = 0.08f)
 
     Scaffold(
+        contentWindowInsets = tepiLayar,
         containerColor = pageTint,
         topBar = {
             TopAppBar(
+                windowInsets = tepiLayar.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
                 title = {
                     Text(
                         when {
@@ -215,8 +223,7 @@ fun FormScreen(nav: NavController, db: AppDatabase, bukuId: Int, localId: Long) 
         if (!loaded) return@Scaffold
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
+                .isiLayar(padding)
                 .padding(16.dp)
                 .verticalScroll(rememberScrollState()),
         ) {
@@ -227,7 +234,7 @@ fun FormScreen(nav: NavController, db: AppDatabase, bukuId: Int, localId: Long) 
                 label = { Text(stringResource(R.string.field_date)) },
                 trailingIcon = {
                     IconButton(onClick = { openDatePicker() }, enabled = !readOnly) {
-                        Icon(Icons.Filled.DateRange, contentDescription = "Pilih tanggal")
+                        Icon(Icons.Filled.DateRange, contentDescription = stringResource(R.string.pick_date))
                     }
                 },
                 shape = RoundedCornerShape(12.dp),
@@ -259,7 +266,7 @@ fun FormScreen(nav: NavController, db: AppDatabase, bukuId: Int, localId: Long) 
                     value = jenis.ifBlank { "-" },
                     onValueChange = {},
                     readOnly = true,
-                    label = { Text(stringResource(R.string.field_type)) },
+                    label = { Text(stringResource(R.string.report_col_type)) },
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -320,7 +327,7 @@ fun FormScreen(nav: NavController, db: AppDatabase, bukuId: Int, localId: Long) 
                         OutlinedButton(
                             onClick = { confirmDelete = true },
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = KeluarColor),
-                            modifier = Modifier.weight(1f).height(48.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                         ) { Text(stringResource(R.string.action_delete)) }
                         Spacer(Modifier.width(12.dp))
                     }
@@ -482,9 +489,8 @@ fun BuktiThumb(item: BuktiItem) {
         value = withContext(Dispatchers.IO) {
             runCatching {
                 when (item) {
-                    is BuktiItem.Saved -> item.entity.localFilePath?.let { BitmapFactory.decodeFile(it) }
-                    is BuktiItem.Pending -> context.contentResolver.openInputStream(item.uri)
-                        ?.use { BitmapFactory.decodeStream(it) }
+                    is BuktiItem.Saved -> item.entity.localFilePath?.let { path -> bitmapKecil { File(path).inputStream() } }
+                    is BuktiItem.Pending -> bitmapKecil { context.contentResolver.openInputStream(item.uri) }
                 }?.asImageBitmap()
             }.getOrNull()
         }
@@ -514,4 +520,13 @@ fun BuktiThumb(item: BuktiItem) {
             )
         }
     }
+}
+
+/** Gambar diperkecil saat dibaca: foto kamera ukuran penuh (±48 MB per lembar di memori) hanya untuk petak 80dp. */
+private fun bitmapKecil(sisi: Int = 480, buka: () -> InputStream?): Bitmap? {
+    val ukuran = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    buka()?.use { BitmapFactory.decodeStream(it, null, ukuran) } ?: Unit
+    var kali = 1
+    while (minOf(ukuran.outWidth, ukuran.outHeight) / (kali * 2) >= sisi) kali *= 2
+    return buka()?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = kali }) }
 }

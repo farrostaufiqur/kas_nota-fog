@@ -79,8 +79,8 @@
     <string name="chart_empty">Belum ada transaksi untuk periode ini.</string>
 
     <!-- daftar transaksi -->
-    <string name="date_from">Dari tanggal</string>
-    <string name="date_to">Sampai tanggal</string>
+    <string name="date_from">Dari</string>
+    <string name="date_to">Sampai</string>
     <string name="search_transactions">Cari transaksi</string>
     <string name="search_transactions_hint">Jenis, kegiatan, deskripsi, atau jumlah</string>
     <string name="count_transactions">%d transaksi</string>
