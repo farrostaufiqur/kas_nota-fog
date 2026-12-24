@@ -1,4 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
-<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
-    android:src="@drawable/pibt_logo"
-    android:gravity="center" />
+<!-- Logo KasNota: nota + koin Rp (dibuat 24 Des 2026, menggantikan logo lembaga). Isi berada di zona aman ikon adaptif. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:translateX="-3.5">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M37,28 H67 A4,4 0 0 1 71,32 V77 L65.33,72.5 L59.67,77 L54,72.5 L48.33,77 L42.67,72.5 L37,77 L33,73.8 V32 A4,4 0 0 1 37,28 Z" />
+        <path
+            android:strokeColor="#1F4E8C"
+            android:strokeWidth="3.4"
+            android:strokeLineCap="round"
+            android:pathData="M41,38 H56" />
+        <path
+            android:strokeColor="#9DB6D6"
+            android:strokeWidth="3"
+            android:strokeLineCap="round"
+            android:pathData="M41,46.5 H63 M41,54.5 H54 M41,62.5 H50" />
+        <path
+            android:fillColor="#1F4E8C"
+            android:pathData="M51.5,65 a15.5,15.5 0 1 0 31,0 a15.5,15.5 0 1 0 -31,0 Z" />
+        <path
+            android:fillColor="#F5B92E"
+            android:pathData="M54,65 a13,13 0 1 0 26,0 a13,13 0 1 0 -26,0 Z" />
+        <path
+            android:strokeColor="#7A4F00"
+            android:strokeWidth="2.3"
+            android:strokeLineJoin="round"
+            android:strokeLineCap="round"
+            android:pathData="M60.6,70 V60.2 H63.6 A2.9,2.9 0 0 1 63.6,66 H60.6 M63.8,66 L66.4,70 M69.6,64.4 V73.2 M69.6,67.2 a2.8,2.8 0 1 0 5.6,0 a2.8,2.8 0 1 0 -5.6,0" />
+    </group>
+</vector>
